@@ -404,7 +404,8 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
     <div id="rv-cards"></div>
     <button class="cta ghost" id="rv-calc" type="button">Faites le calcul</button>
     <div class="eq" id="rv-eq" hidden>
-      <div class="eq-row"><span class="eq-k">Programme 1</span><mark>200 personnes sauvées</mark> <b>=</b> 600 − 200 = <mark>400 personnes qui meurent</mark></div>
+      <div class="eq-row"><span class="eq-k">Point de départ</span>Sans intervention : <mark>600 morts</mark> attendus. C’est le même point de départ dans les deux dossiers.</div>
+<div class="eq-row"><span class="eq-k">Programme 1</span><mark>200 personnes sauvées</mark> <b>=</b> 600 − 200 = <mark>400 personnes qui meurent</mark></div>
       <div class="eq-row"><span class="eq-k">Programme 2</span>⅓ × 600 = <mark>200 sauvées</mark> en moyenne <b>=</b> ⅔ × 600 = <mark>400 qui meurent</mark> en moyenne</div>
       <p class="eq-end">Mêmes faits. Seuls les mots ont changé.</p>
     </div>
@@ -564,7 +565,7 @@ const store = {
 /* ---------- contenu : un seul levier (sauvées / meurent) ---------- */
 const N = 600, SURE = 200;
 const CONTENT = {
-  intro: "L’île de Brumevoile compte 600 habitants. Une fièvre inconnue les menace tous. Le Conseil de l’île doit choisir un seul programme de soins. Les experts ont estimé les conséquences exactes de chacun.",
+  intro: "L’île de Brumevoile compte 600 habitants. Une fièvre inconnue vient d’y apparaître : sans intervention, elle devrait tuer les 600 habitants. Le Conseil de l’île doit choisir un seul de deux programmes de soins. Admettons que les estimations scientifiques exactes de leurs conséquences soient les suivantes.",
   question: "Quel programme choisissez-vous ?",
   P: {
     title: "Dossier « sauvées »",
@@ -1028,7 +1029,8 @@ const CHECK = [
 ];
 
 /* ---------- scène de projection ---------- */
-const EQ_HTML = `<div class="eq-row"><span class="eq-k">Programme 1</span><mark>200 personnes sauvées</mark> <b>=</b> 600 − 200 = <mark>400 personnes qui meurent</mark></div>
+const EQ_HTML = `<div class="eq-row"><span class="eq-k">Point de départ</span>Sans intervention : <mark>600 morts</mark> attendus. C’est le même point de départ dans les deux dossiers.</div>
+<div class="eq-row"><span class="eq-k">Programme 1</span><mark>200 personnes sauvées</mark> <b>=</b> 600 − 200 = <mark>400 personnes qui meurent</mark></div>
 <div class="eq-row"><span class="eq-k">Programme 2</span>⅓ × 600 = <mark>200 sauvées</mark> en moyenne <b>=</b> ⅔ × 600 = <mark>400 qui meurent</mark> en moyenne</div>
 <p class="eq-end">Mêmes faits. Seuls les mots ont changé.</p>`;
 const dossierCard = v => `<article class="paper sm"><span class="tag">${esc(CONTENT[v].title)}</span>
@@ -1492,6 +1494,7 @@ function runTests() {
   t("démo : export protégé par la clé", () => withDemoDb(() => { demo.save(demo.fresh()); return demo.call("export", {}).ok === false && demo.call("export", { key: "k" }).ok === true; }));
   t("identifiant d’appareil : commence par une lettre, jamais un nombre pour Google Sheets", () => { const a = newDeviceId(), b = newDeviceId(); return /^d[0-9a-f]{16}$/.test(a) && a !== b && isNaN(Number(a)); });
   t("version attendue du script cohérente avec l’état simulé", () => buildState(demo.fresh(), true).ver === EXPECTED_VER);
+  t("introduction : fixe le point de départ (600 morts attendus sans intervention), comme l’énoncé d’origine", () => /sans intervention/.test(CONTENT.intro) && /600 habitants/.test(CONTENT.intro) && /tuer les 600/.test(CONTENT.intro));
   t("QR code : généré pour l’adresse du site", () => /<svg/.test(qrSVG("https://exemple.test/brumevoile/")));
   const sample = aggregate([].concat(
     Array.from({ length: 25 }, (_, i) => ({ device: "p" + i, version: "P", choice: i < 16 ? "S" : "R", cert: 1 + (i % 5), known: i === 0 ? 1 : 0 })),
