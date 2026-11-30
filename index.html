@@ -288,6 +288,12 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
 .reftbl th{font-size:.8em;opacity:.8}.reftbl tr.me td{color:var(--amber);font-weight:700}
 .read{margin:4px 0 0 20px;font-size:clamp(15px,1.8vw,22px);line-height:1.45}.read li{margin:4px 0}
 
+.cfgwarn,.bar{padding:12px 16px;border-radius:14px;margin:0 0 14px;font-size:15px;line-height:1.45}
+.cfgwarn{background:rgba(255,122,138,.16);border:1.5px solid var(--rose)}
+.bar.bad{background:rgba(255,122,138,.16);border:1.5px solid var(--rose)}
+.bar.warn{background:rgba(255,195,107,.14);border:1.5px solid var(--amber)}
+.bar b{display:block;margin-bottom:2px}
+.net{cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .flake,.star{display:none}
@@ -309,8 +315,10 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
 <main id="app">
   <header class="top">
     <div class="brand"><svg class="ico"><use href="#ico-light"/></svg><span>Brumevoile</span><span class="demo-tag" id="demoTag" hidden>démo</span></div>
-    <div class="net" id="net"><i></i><span>connexion…</span></div>
+    <div class="net" id="net" role="button" tabindex="0" title="Actualiser maintenant"><i></i><span>connexion…</span></div>
   </header>
+
+  <div class="cfgwarn" id="cfgwarn" hidden></div>
 
   <!-- attente -->
   <section id="s-wait" class="screen center">
@@ -418,11 +426,13 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
   <header class="a-top">
     <h1>Brumevoile · animateur</h1>
     <span class="pill" id="a-phase">…</span>
+    <span class="pill" id="a-diag">…</span>
     <span class="pill warn" id="a-demo" hidden>Mode démo</span>
     <span class="pill bad" id="a-sim" hidden>Données simulées</span>
     <button class="btn noproj" id="a-proj" type="button">Mode projection (touche P)</button>
   </header>
 
+  <div class="bar bad" id="a-banner" hidden></div>
   <section class="stage" id="stage" aria-live="polite"><h2>Connexion…</h2></section>
 
   <div class="noproj" id="a-panel">
@@ -504,6 +514,7 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="config.js"></script>
 <script>
 /* qrcode-generator, Copyright (c) 2009 Kazuhiko Arase, licence MIT (http://www.opensource.org/licenses/mit-license.php).
    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the software
@@ -522,11 +533,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    Vide = mode démo (les données restent dans ce navigateur).
    ===================================================================== */
 const CONFIG = { ENDPOINT: "", POLL_MS: 6000, VOTE_SECONDS: 180 };
+(() => {   // config.js (séparé de ce fichier) a priorité : une mise à jour de index.html n’efface donc jamais votre adresse
+  const c = window.BV_CONFIG || {};
+  if (c.ENDPOINT) CONFIG.ENDPOINT = String(c.ENDPOINT).trim();
+  if (+c.POLL_MS > 0) CONFIG.POLL_MS = +c.POLL_MS;
+  if (+c.VOTE_SECONDS > 0) CONFIG.VOTE_SECONDS = +c.VOTE_SECONDS;
+})();
+const EXPECTED_VER = 3;   // version attendue du script Apps Script
 
 const Q = new URLSearchParams(location.search);
 const IS_ANIM = Q.has("anim");
 const IS_TEST = Q.has("test");
 const IS_PRINT = Q.has("print");
+const IS_DIAG = Q.has("diag");
 const DEMO = Q.has("demo") || !CONFIG.ENDPOINT;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -631,7 +650,7 @@ function buildState(d, isA) {
   const agg = aggregate(d.votes);
   const out = {
     ok: true, sid: d.sid, phase: d.phase, joined, n: agg.P.n + agg.C.n, voted: { P: agg.P.n, C: agg.C.n },
-    predTs: d.predTs, hasPrediction: !!d.prediction, phaseTs: d.phaseTs || null, now: Date.now(),
+    predTs: d.predTs, hasPrediction: !!d.prediction, phaseTs: d.phaseTs || null, now: Date.now(), ver: EXPECTED_VER,
     results: d.phase === "results" ? agg : null, isAnim: isA
   };
   if (isA || d.phase === "revealed" || d.phase === "results") out.prediction = d.prediction;
@@ -698,14 +717,15 @@ async function api(action, params = {}) {
 /* ---------- utilitaires interface ---------- */
 let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 3200); }
-function setNet(ok) { const n = $("#net"); n.classList.toggle("off", !ok); $("span", n).textContent = ok ? "connecté" : "hors ligne"; }
+function setNet(ok) { const n = $("#net"); n.classList.toggle("off", !ok || DEMO); $("span", n).textContent = DEMO ? "démo : non relié" : (ok ? "connecté" : "hors ligne"); }
+function newDeviceId() {   // préfixe « d » : un identifiant uniquement chiffré serait converti en nombre par Google Sheets
+  const b = new Uint8Array(8);
+  (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(b) : b.forEach((_, i) => b[i] = Math.floor(Math.random() * 256));
+  return "d" + [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+}
 function deviceId() {
   let id = store.get("bv_dev");
-  if (!id) {
-    const b = new Uint8Array(8);
-    (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(b) : b.forEach((_, i) => b[i] = Math.floor(Math.random() * 256));
-    id = [...b].map(x => x.toString(16).padStart(2, "0")).join(""); store.set("bv_dev", id);
-  }
+  if (!id || id[0] !== "d") { id = newDeviceId(); store.set("bv_dev", id); }   // anciens identifiants (sans préfixe) : renouvelés
   return id;
 }
 function ambiance() {
@@ -740,6 +760,7 @@ function barsHTML(agg, masked) {
 const S = { dev: null, sid: store.get("bv_sid"), phase: "wait", version: null, joined: false, certain: false,
   vote: null, shown: null, choice: null, cert: null, built: false, revBuilt: false, sig: "" };
 
+S.dbg = { err: "", ms: 0, ver: undefined, join: "" };
 function show(id) {
   if (S.shown === id) return;
   S.shown = id;
@@ -814,25 +835,36 @@ async function route(st) {
 }
 async function refresh() {
   const st = await api("state", {});
-  if (!st || !st.ok) throw new Error("state");
+  if (!st || !st.ok) throw new Error("état : " + (st && st.error || "pas de réponse"));
   if (S.sid && st.sid !== S.sid) {           // nouvelle session : on repart de zéro
     S.vote = null; store.del("bv_vote"); S.version = null; S.joined = false; S.certain = false;
     S.built = false; S.revBuilt = false; S.sig = ""; S.choice = null; S.cert = null;
     $$(".prog").forEach(b => b.classList.remove("sel")); $$(".chip").forEach(b => b.classList.remove("sel")); $("#known").checked = false;
     $("#send").textContent = "Sceller mon vote"; updateCTA();
   }
-  S.sid = st.sid; store.set("bv_sid", st.sid);
+  S.dbg.ver = st.ver; S.sid = st.sid; store.set("bv_sid", st.sid);
   await route(st);
 }
-let polling = false;
+let polling = false, pollT = null;
 async function tick() {
-  if (polling) return; polling = true;
+  if (polling) return; polling = true; clearTimeout(pollT);
+  const t0 = Date.now();
   try {
-    if (!S.joined) { try { const r = await api("join", { device: S.dev }); if (r && r.ok && !S.version) { S.version = r.version; S.certain = true; } if (r && r.ok) S.joined = true; } catch (e) {} }
-    await refresh(); setNet(true);
-  } catch (e) { setNet(false); }
+    if (!S.joined) {
+      try { const r = await api("join", { device: S.dev }); S.dbg.join = r && r.ok ? "ok" : "refus : " + (r && r.error); if (r && r.ok && !S.version) { S.version = r.version; S.certain = true; } if (r && r.ok) S.joined = true; }
+      catch (e) { S.dbg.join = "erreur : " + (e && e.message || e); }
+    }
+    await refresh(); S.dbg.ms = Date.now() - t0; S.dbg.err = ""; setNet(true);
+  } catch (e) { S.dbg.err = String(e && e.message || e); setNet(false); }
   polling = false;
-  setTimeout(tick, CONFIG.POLL_MS * (0.8 + Math.random() * 0.5));
+  pollT = setTimeout(tick, CONFIG.POLL_MS * (0.8 + Math.random() * 0.5));
+}
+function refreshNow() { clearTimeout(pollT); tick(); }
+function diagBox() {
+  const box = document.createElement("div"); box.id = "tests"; box.style.cssText += ";top:10px;bottom:auto;font-size:13px";
+  document.body.appendChild(box);
+  const show = () => { box.innerHTML = `<b>Diagnostic téléphone</b><br>mode : ${DEMO ? "DÉMO (non relié au serveur)" : "serveur"}<br>serveur : ${DEMO ? "aucun" : esc(new URL(CONFIG.ENDPOINT).host)}<br>appareil : ${esc((S.dev || "").slice(0, 8))}…<br>inscrit : ${S.joined ? "oui" : "non"} (${esc(S.dbg.join || "?")})<br>dossier : ${esc(S.version || "?")}<br>étape : ${esc(S.phase)}<br>version du script : ${esc(S.dbg.ver === undefined || S.dbg.ver === null ? "inconnue (script ancien ?)" : S.dbg.ver)} (attendue ${EXPECTED_VER})<br>dernier échange : ${S.dbg.ms} ms<br>erreur : ${esc(S.dbg.err || "aucune")}`; };
+  show(); setInterval(show, 1000);
 }
 function initParticipant() {
   S.dev = deviceId();
@@ -847,7 +879,10 @@ function initParticipant() {
   });
   $("#send").addEventListener("click", sendVote);
   $("#rv-calc").addEventListener("click", () => { $("#rv-eq").hidden = false; $("#rv-team").hidden = false; $("#rv-calc").hidden = true; $("#rv-eq").scrollIntoView({ behavior: "smooth", block: "center" }); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { polling = false; tick(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshNow(); });
+  $("#net").addEventListener("click", refreshNow);
+  if (DEMO) { const w = $("#cfgwarn"); w.hidden = false; w.innerHTML = Q.has("demo") ? "<b>Mode démonstration volontaire.</b> Les réponses restent sur cet appareil." : "<b>Cette page n’est reliée à aucun serveur.</b> L’adresse du script n’est pas renseignée dans <code>config.js</code> : rien de ce que vous faites ici n’atteindra l’animateur."; }
+  if (IS_DIAG) diagBox();
   show("s-wait"); tick();
 }
 
@@ -975,11 +1010,12 @@ const GUIDE = {
 const CHECK = [
   ["Avant la séance", [
     "Déployer le script Apps Script (Application Web, accès : Tout le monde) et définir ANIM_KEY dans ses propriétés.",
-    "Coller l’adresse /exec dans CONFIG.ENDPOINT de index.html, puis publier index.html et le dossier assets sur GitHub Pages.",
+    "Coller l’adresse /exec dans le fichier config.js (et non dans index.html), puis publier index.html, config.js et le dossier assets sur GitHub Pages.",
     "Ouvrir l’adresse publiée sur un téléphone en 4G : la page d’attente s’affiche, la pastille indique « connecté ».",
     "Imprimer le plan B papier (Outils) : 5 exemplaires de chaque page."
   ]],
   ["Le matin, environ 20 minutes", [
+    "Écran animateur : la pastille indique « Serveur OK · script v3 » et aucun bandeau rouge ou orange n’est visible.",
     "Ajouter ?test=1 à l’adresse : tous les tests doivent réussir.",
     "Essai avec 8 à 10 téléphones, wifi de la salle puis 4G : alternance équilibrée (à un près), vote reçu, sceau affiché, révélation, résultats. Ces votes d’essai valident la technique, pas l’effet : ne pas les interpréter.",
     "Essai du minuteur, de la clôture et de la saisie manuelle.",
@@ -1282,8 +1318,12 @@ function guideHTML(ph) {
 }
 
 /* ---------- rendu et actions ---------- */
+function setBanner(kind, html) { const b = $("#a-banner"); if (!html) { b.hidden = true; return; } b.hidden = false; b.className = "bar " + kind; b.innerHTML = html; }
 function renderAnim(st) {
-  A.last = st; A.off = (st.now || Date.now()) - Date.now();
+  A.last = st;
+  if (DEMO) { setBanner("bad", "<b>Mode démo.</b> Cette page n’est reliée à aucun serveur : aucun téléphone ne peut s’y connecter, et ce que vous faites ici n’atteint aucun téléphone. Renseignez l’adresse du script dans <code>config.js</code>, puis rechargez la page."); $("#a-diag").textContent = "Démo (non relié)"; }
+  else if (st.ver !== EXPECTED_VER) { setBanner("warn", `<b>Le script Apps Script n’est pas à jour</b> (version ${st.ver || "ancienne"}, version attendue ${EXPECTED_VER}). Dans l’éditeur du script : Déployer, Gérer les déploiements, crayon, Version : Nouvelle version, Déployer. Sans cela, certaines étapes sont refusées.`); $("#a-diag").textContent = `Script v${st.ver || "?"} : à mettre à jour`; }
+  else { setBanner("", null); $("#a-diag").textContent = `Serveur OK · script v${st.ver} · ${A.ms || 0} ms`; } A.off = (st.now || Date.now()) - Date.now();
   const pill = $("#a-phase"); pill.classList.remove("bad"); pill.textContent = PHASE_LABEL[st.phase] || st.phase;
   if (A.phase !== st.phase) {
     if (st.phase !== "revealed" && st.phase !== "results") A.ui = { pred: false, calc: false, g: 1 };
@@ -1312,16 +1352,20 @@ function renderAnim(st) {
   const gp = A.guide || st.phase;
   if (A.guideSig !== gp) { A.guideSig = gp; $("#a-guide").innerHTML = guideHTML(gp); }
 }
-async function animRefresh() { const st = await api("state", { key: A.key }); if (st && st.ok) renderAnim(st); }
+async function animRefresh() { const t0 = Date.now(); const st = await api("state", { key: A.key }); A.ms = Date.now() - t0; if (st && st.ok) renderAnim(st); else throw new Error((st && st.error) || "pas de réponse"); }
 async function animTick() {
   try { await animRefresh(); }
-  catch (e) { const p = $("#a-phase"); p.textContent = "Serveur injoignable"; p.classList.add("bad"); }
+  catch (e) {
+    const p = $("#a-phase"); p.textContent = "Serveur injoignable"; p.classList.add("bad");
+    $("#a-diag").textContent = "Serveur injoignable";
+    setBanner("bad", "<b>Le serveur ne répond pas.</b> Vérifiez l’adresse du script dans <code>config.js</code> et que le déploiement est réglé sur « Tout le monde ». Plan B : fiches papier et saisie manuelle. Détail : " + esc(String(e && e.message || e)));
+  }
   setTimeout(animTick, 2500);
 }
 async function act(action, params = {}) {
   try {
     const r = await api(action, { ...params, key: A.key });
-    if (!r || !r.ok) { toast(r && r.error === "key" ? "Clé refusée." : r && r.error === "locked" ? "Prédiction verrouillée : le vote a déjà été ouvert." : "Action refusée."); return false; }
+    if (!r || !r.ok) { toast(r && r.error === "key" ? "Clé refusée." : r && r.error === "locked" ? "Prédiction verrouillée : le vote a déjà été ouvert." : r && r.error === "phase" ? "Le script ne connaît pas cette étape : il n’est pas à jour. Créez une nouvelle version du déploiement." : "Action refusée."); return false; }
     await animRefresh(); return true;
   } catch (e) { toast("Pas de réponse du serveur. Utilisez la saisie manuelle si besoin."); return false; }
 }
@@ -1446,6 +1490,8 @@ function runTests() {
   t("démo : prédiction impossible après l’ouverture du vote", () => withDemoDb(() => { const d = demo.fresh(); d.phase = "vote"; demo.save(d); return demo.call("setprediction", { key: "k", text: "x" }).ok === false; }));
   t("démo : étape inconnue refusée", () => withDemoDb(() => { demo.save(demo.fresh()); return demo.call("setphase", { key: "k", phase: "nimporte" }).ok === false; }));
   t("démo : export protégé par la clé", () => withDemoDb(() => { demo.save(demo.fresh()); return demo.call("export", {}).ok === false && demo.call("export", { key: "k" }).ok === true; }));
+  t("identifiant d’appareil : commence par une lettre, jamais un nombre pour Google Sheets", () => { const a = newDeviceId(), b = newDeviceId(); return /^d[0-9a-f]{16}$/.test(a) && a !== b && isNaN(Number(a)); });
+  t("version attendue du script cohérente avec l’état simulé", () => buildState(demo.fresh(), true).ver === EXPECTED_VER);
   t("QR code : généré pour l’adresse du site", () => /<svg/.test(qrSVG("https://exemple.test/brumevoile/")));
   const sample = aggregate([].concat(
     Array.from({ length: 25 }, (_, i) => ({ device: "p" + i, version: "P", choice: i < 16 ? "S" : "R", cert: 1 + (i % 5), known: i === 0 ? 1 : 0 })),
