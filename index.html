@@ -249,6 +249,45 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
 .slip .o{display:inline-block;width:6.5mm;height:6.5mm;line-height:6mm;text-align:center;border:1.4px solid #333;border-radius:50%;margin-right:1.5mm;font:600 11px var(--sans)}
 @media print{.noprint{display:none!important}body.printing #print{padding:0}}
 
+/* ---------- graphiques de débriefing ---------- */
+.gtop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.gnav{display:flex;gap:8px}
+.gnav button{position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.07);font:700 18px var(--serif)}
+.gnav button.on{background:var(--amber);color:#2b1a05;border-color:var(--amber)}
+.gnav button.short::after{content:"";position:absolute;right:-2px;top:-2px;width:11px;height:11px;border-radius:50%;background:var(--teal);border:2px solid #0b1636}
+.stage .gtitle{font-size:clamp(28px,4.2vw,50px)}
+.gprompt{font:italic 500 clamp(17px,2.2vw,27px)/1.35 var(--serif);opacity:.95;margin:0}
+.chart{width:100%;height:auto;display:block;margin:4px 0}
+.chart text{fill:var(--snow);font-family:var(--sans)}
+.sl-t{font-size:15px;opacity:.85}.sl-t.b{font-weight:700;opacity:1;font-size:16px;paint-order:stroke;stroke:#0b1636;stroke-width:6px;stroke-linejoin:round}
+.chart .sl-v.s{fill:var(--teal)}.chart .sl-v.r{fill:var(--amber)}.chart .sl-v{paint-order:stroke;stroke:#0b1636;stroke-width:5px;stroke-linejoin:round}
+.sl-v{font:700 21px var(--sans)}.sl-h{font:700 17px var(--serif)}
+.sl-grid{stroke:rgba(255,255,255,.14);stroke-width:1}.sl-grid.mid{stroke:rgba(255,255,255,.4);stroke-dasharray:6 5}
+.sl-axis{stroke:rgba(255,255,255,.35);stroke-width:1.5}
+.sl-l{fill:none;stroke-linecap:round;stroke-width:6}
+.sl-l.s{stroke:var(--teal)}.sl-l.r{stroke:var(--amber)}
+.sl-dot.s{fill:var(--teal)}.sl-dot.r{fill:var(--amber)}
+.sl-ref.o{fill:#fff;stroke:#0b1636;stroke-width:1.5}.sl-ref.p{fill:#c9d4ea;stroke:#0b1636;stroke-width:1.5}
+.bd.h0{fill:rgba(255,255,255,.3)}.bd.h1{fill:rgba(53,194,184,.6)}
+.zl{stroke:var(--snow);stroke-width:2}.rl{stroke:rgba(255,255,255,.5);stroke-width:1.5;stroke-dasharray:3 5}
+.obs{fill:var(--amber);stroke:#0b1636;stroke-width:2}.obs-w{stroke:var(--amber);stroke-width:3.5;stroke-linecap:round}
+.hists{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:820px){.hists{grid-template-columns:1fr 1fr}}
+.hcols{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+.hc{display:flex;flex-direction:column;align-items:center}
+.hbar{height:150px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.hc i{display:block;width:72%;height:var(--h);min-height:3px;border-radius:7px 7px 0 0;animation:growy 1s cubic-bezier(.2,.8,.2,1) both}
+.hc i.s{background:linear-gradient(0deg,#1c8f8a,var(--teal))}.hc i.r{background:linear-gradient(0deg,var(--amber-d),var(--amber))}
+.hc b{font:700 1em var(--sans);margin-top:5px}.hc span{font-size:.85em;opacity:.7}
+@keyframes growy{from{height:0}}
+.grp.dim .bar{opacity:.55}
+.grp.late{animation:rise .8s .6s cubic-bezier(.2,.8,.2,1) both}
+.alert{padding:12px 16px;border-radius:12px;border:1px solid rgba(240,207,150,.7);background:rgba(255,195,107,.12);font-size:clamp(13px,1.45vw,17px);line-height:1.45}
+.reftbl{width:100%;border-collapse:collapse;font-size:clamp(14px,1.7vw,20px)}
+.reftbl th,.reftbl td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.16)}
+.reftbl th{font-size:.8em;opacity:.8}.reftbl tr.me td{color:var(--amber);font-weight:700}
+.read{margin:4px 0 0 20px;font-size:clamp(15px,1.8vw,22px);line-height:1.45}.read li{margin:4px 0}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .flake,.star{display:none}
@@ -425,6 +464,8 @@ body.printing #print{display:block;padding:10mm;max-width:210mm;margin:0 auto}
       <div class="card stat"><div class="v" id="a-voted">0</div><div class="l">votes reçus</div><div class="s" id="a-voted-s"></div></div>
     </section>
 
+    <section class="card guide" id="a-graphs" hidden></section>
+
     <section class="card guide" id="a-guide"></section>
 
     <details class="card">
@@ -480,7 +521,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    ENDPOINT : URL de déploiement du script Apps Script (se termine par /exec).
    Vide = mode démo (les données restent dans ce navigateur).
    ===================================================================== */
-const CONFIG = { ENDPOINT: "https://script.google.com/macros/s/AKfycbw_W5R5RFsrorSBps5v5XWsMAV5P0l3cWTcwhs6nscVCkrwzeBWSOb8Fd5uSbR4qc1NJg/exec", POLL_MS: 6000, VOTE_SECONDS: 180 };
+const CONFIG = { ENDPOINT: "", POLL_MS: 6000, VOTE_SECONDS: 180 };
 
 const Q = new URLSearchParams(location.search);
 const IS_ANIM = Q.has("anim");
@@ -526,15 +567,62 @@ const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 function aggregate(votes) {
   const last = new Map();
   votes.forEach(v => last.set(v.device, v));
-  const r = { P: { S: 0, R: 0, n: 0, known: 0 }, C: { S: 0, R: 0, n: 0, known: 0 } };
+  const mk = () => ({ S: 0, R: 0, n: 0, known: 0, cs: [0, 0, 0, 0, 0], cr: [0, 0, 0, 0, 0] });
+  const r = { P: mk(), C: mk() };
   last.forEach(v => {
     const g = r[v.version];
     if (!g || (v.choice !== "S" && v.choice !== "R")) return;
     g[v.choice]++; g.n++; g.known += v.known ? 1 : 0;
+    const c = Math.round(+v.cert);
+    if (c >= 1 && c <= 5) g[v.choice === "S" ? "cs" : "cr"][c - 1]++;
   });
   return r;
 }
 const gapPoints = r => pct(r.P.S, r.P.n) - pct(r.C.S, r.C.n);
+
+/* ---------- repères de la littérature (modifiables) ----------
+   Étude d’origine (Tversky et Kahneman, 1981) : 152 et 155 personnes, 72 % et 22 % de choix du programme certain.
+   Réplications : effet plus petit que l’original. 63 % contre 37 % est une conversion personnelle et approchée
+   d’un effet publié (d ≈ 0,6) en deux proportions symétriques : un ordre de grandeur, pas un résultat publié tel quel. */
+const REF = {
+  origin: { P: 72, C: 22, nP: 152, nC: 155, label: "Étude d’origine (1981)" },
+  repl: { P: 63, C: 37, label: "Réplications (estimation)" }
+};
+REF.origin.gap = REF.origin.P - REF.origin.C;
+REF.repl.gap = REF.repl.P - REF.repl.C;
+
+/* ---------- statistiques simples (sans bibliothèque) ---------- */
+function wilson(x, n, z = 1.96) {                       // intervalle de Wilson pour une proportion
+  if (!n) return [0, 1];
+  const p = x / n, z2 = z * z, d = 1 + z2 / n;
+  const c = (p + z2 / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / d;
+  return [Math.max(0, c - h), Math.min(1, c + h)];
+}
+function diffCI(x1, n1, x2, n2) {                        // écart de deux proportions, méthode de Newcombe, en points : [bas, écart, haut]
+  const p1 = x1 / n1, p2 = x2 / n2, [l1, u1] = wilson(x1, n1), [l2, u2] = wilson(x2, n2), d = p1 - p2;
+  return [100 * (d - Math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2)), 100 * d, 100 * (d + Math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2))];
+}
+function binomPmf(n, p) {
+  const out = new Array(n + 1).fill(0);
+  if (p <= 0) { out[0] = 1; return out; }
+  if (p >= 1) { out[n] = 1; return out; }
+  out[0] = Math.pow(1 - p, n);
+  for (let k = 0; k < n; k++) out[k + 1] = out[k] * (n - k) / (k + 1) * p / (1 - p);
+  return out;
+}
+function gapBand(n1, p1, n2, p2, mass = 0.8) {          // intervalle central (en points) de l’écart observé, calcul exact
+  const a = binomPmf(n1, p1), b = binomPmf(n2, p2), cells = [];
+  for (let i = 0; i <= n1; i++) for (let j = 0; j <= n2; j++) cells.push([100 * (i / n1 - j / n2), a[i] * b[j]]);
+  cells.sort((u, v) => u[0] - v[0]);
+  const tail = (1 - mass) / 2; let c = 0, lo = cells[0][0], hi = cells[cells.length - 1][0], gotLo = false;
+  for (const [g, w] of cells) { c += w; if (!gotLo && c >= tail - 1e-12) { lo = g; gotLo = true; } if (c >= 1 - tail - 1e-12) { hi = g; break; } }
+  return [lo, hi];
+}
+function bands(r) {                                      // hasard seul, et effet de la taille des réplications, centrés sur la part globale de la salle
+  const nP = r.P.n, nC = r.C.n, pool = (nP + nC) ? (r.P.S + r.C.S) / (nP + nC) : 0.5;
+  const cl = v => Math.min(.98, Math.max(.02, v)), d = REF.repl.gap / 100;
+  return { h0: gapBand(nP, cl(pool), nC, cl(pool)), h1: gapBand(nP, cl(pool + d / 2), nC, cl(pool - d / 2)) };
+}
 
 /* ---------- serveur simulé (mode démo, même navigateur) ---------- */
 function buildState(d, isA) {
@@ -768,7 +856,7 @@ function initParticipant() {
    ===================================================================== */
 const PHASES = ["wait", "vote", "closed", "revealed", "results"];
 const PHASE_LABEL = { wait: "En attente", vote: "Vote ouvert", closed: "Vote clos", revealed: "Dossiers révélés", results: "Résultats affichés" };
-const A = { key: store.get("bv_key") || "", manual: null, last: null, off: 0, ui: { pred: false, calc: false }, phase: null, sig: "", guide: null, guideSig: "", qr: "", lastStep: 0 };
+const A = { key: store.get("bv_key") || "", manual: null, last: null, off: 0, ui: { pred: false, calc: false, g: 1 }, gSig: 0, phase: null, sig: "", guide: null, guideSig: "", qr: "", lastStep: 0 };
 const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString("fr-FR") : "";
 const siteURL = () => location.href.split("?")[0].split("#")[0];
 function qrSVG(text) {
@@ -858,24 +946,26 @@ const GUIDE = {
   },
   results: {
     time: "64:00 à 70:00",
-    title: "Résultats, un seul slide, ponts 2 et 3, phrase d’équipe, points de la Coupe. Aucune marge.",
+    title: "Graphiques de débriefing, un seul slide, ponts 2 et 3, phrase d’équipe. Aucune marge.",
     do: [
-      "Cliquez « Afficher les résultats ». Laissez 5 secondes de silence.",
-      "Lisez l’écart tel qu’affiché, avec sa réserve.",
-      "Slide unique « le cadrage » (environ 1 minute). Le pont 1 est déjà fait avec le calcul : restent les ponts 2 et 3, environ 1 minute 15 chacun.",
+      "Cliquez « Afficher les résultats ». Les cinq graphiques se parcourent avec les flèches ou les pastilles 1 à 5 sous le titre. Le panneau « Graphiques » ci-dessous donne les questions d’approfondissement du graphique affiché.",
+      "Parcours court, environ 3 minutes : graphiques 1, 3 et 4 (pastilles marquées d’un point vert). Le parcours complet, de 1 à 5, ne tient pas dans les 15 minutes du module : il est prévu pour un format plus long ou une autre utilisation.",
+      "Le graphique 5 porte l’alerte sur les approximations : lisez-la avant de conclure. Si votre résultat n’est pas net, appuyez-vous sur ses repères.",
+      "Slide unique « le cadrage » (environ 1 minute), puis les ponts 2 et 3 (environ 1 minute 15 chacun). Le pont 1 est le calcul déjà fait.",
       "Phrase d’équipe, 1 minute 30, puis points de la Coupe de l’esprit critique : +1 calcul refait avant la révélation, +1 exemple du quotidien, +2 vérification précise dans la phrase. Maximum 4.",
-      "En retard, coupez dans cet ordre : le pont 2, puis la phrase écrite (elle se dit à l’oral), puis le slide."
+      "En retard, coupez dans cet ordre : le graphique 5, le pont 2, la phrase écrite (elle se dit à l’oral), le slide."
     ],
     say: [
-      "Voilà ce que la salle a choisi, selon le dossier lu.",
-      "[Écart net] Même réalité, deux façons de la dire, deux choix. [Écart faible ou nul] Ici, l’effet est petit ou invisible. C’est un résultat : à cette taille de groupe, on ne peut pas trancher.",
-      "Ce phénomène s’appelle le cadrage. Tversky et Kahneman l’ont étudié en 1981 avec ce type de problème. Je ne vous donne pas leurs pourcentages : je ne les ai pas revérifiés.",
+      "Voilà ce que la salle a choisi, d’abord d’un seul bloc, puis coupée en deux.",
+      "[Écart net] Même problème, deux façons de le dire, deux choix. [Écart faible ou nul] Ici, l’effet est petit ou invisible. C’est un résultat : à cette taille de groupe, on ne peut pas trancher.",
+      "Ce phénomène s’appelle le cadrage. Dans l’étude d’origine, en 1981, environ 150 personnes par groupe : 72 % ont pris le programme certain quand on parlait de personnes sauvées, 22 % quand on parlait de personnes qui meurent. Les réplications trouvent un effet plus petit : votre salle n’a pas à ressembler à l’original.",
       "Pont 2. Où vous a-t-on déjà présenté la même réalité en gain ou en perte ? Quatre-vingt-dix pour cent de réussite, ou dix pour cent d’échec ?",
       "Pont 3. Qui a rédigé le dossier que vous avez lu ? Une IA le fait en dix secondes, dans un sens ou dans l’autre. Qui choisit les mots ?",
       "Votre phrase d’équipe : « Ce qui m’a poussé : … ; la prochaine fois qu’on me présente un choix, je vérifierai : … ».",
       "Dans quelques minutes, vous allez briefer une IA pour négocier contre vous. Qui annonce le premier chiffre ?"
     ],
     fail: [
+      "« Les deux programmes sont équivalents ? » : « Oui en moyenne : un tiers de 600, c’est 200. Mais équivalent en moyenne ne veut pas dire indifférent : le premier est une certitude, le second un pari. Ce qui interroge, c’est que le choix change quand seuls les mots changent. »",
       "Aucun écart visible : dites-le comme un résultat, jamais comme un échec. Votre prédiction est lue quand même.",
       "Un écart inverse de la prédiction : même traitement. Un animateur qui se trompe devant la salle montre ce qu’est une vérification.",
       "Question « et l’IA, elle, est-elle sensible au cadrage ? » : « Je ne sais pas. Je sais ce qu’on a vu aujourd’hui. »"
@@ -907,21 +997,250 @@ const EQ_HTML = `<div class="eq-row"><span class="eq-k">Programme 1</span><mark>
 <p class="eq-end">Mêmes faits. Seuls les mots ont changé.</p>`;
 const dossierCard = v => `<article class="paper sm"><span class="tag">${esc(CONTENT[v].title)}</span>
   <p class="intro"><b>Programme 1.</b> ${mark(CONTENT[v].S, true)}</p><p class="intro"><b>Programme 2.</b> ${mark(CONTENT[v].R, true)}</p></article>`;
-function resultsBlock(r) {
-  const g = gapPoints(r), small = Math.min(r.P.n, r.C.n);
-  const cav = small < 10
-    ? "Moins de 10 réponses dans un groupe : ce chiffre ne dit presque rien."
-    : `Avec ${r.P.n} et ${r.C.n} réponses, l’écart est bruité. On le constate en salle, on ne le démontre pas.`;
-  return `<div class="a-res">${barsHTML(r, false)}</div><p class="gap">Écart sur le programme 1 : ${g > 0 ? "+" : ""}${g} points (dossier « sauvées » moins dossier « meurent »)</p><p class="cav">${esc(cav)}</p>`;
-}
 function predBlock(st, always) {
   if (!st.hasPrediction || !st.prediction) return `<div class="locked">Aucune prédiction n’avait été scellée avant l’ouverture du vote.</div>`;
   if (!always && !A.ui.pred) return `<div><button class="btn" data-ui="pred" type="button">Lire la prédiction</button></div>`;
   return `<div class="locked">Scellée à ${esc(fmtTime(st.predTs))} par le serveur, avant l’ouverture du vote<q>${esc(st.prediction)}</q></div>`;
 }
+const GRAPH_META = [
+ {
+  "id": 1,
+  "short": true,
+  "level": "Niveau 1 : comment se fait le choix",
+  "title": "La salle d’un seul bloc",
+  "prompt": "Même valeur moyenne, deux façons d’y arriver : une certitude ou un pari. Qu’a choisi la salle ?",
+  "shows": "Part de la salle qui a choisi le programme certain (1) et le pari (2), tous dossiers confondus. C’est le point de départ : il ne dit encore rien de l’effet de la formulation.",
+  "ask": [
+   [
+    "Observer.",
+    "Quelle part de la salle a pris la certitude ? Est-ce proche de 50 / 50 ? Qu’est-ce que cela dit, et qu’est-ce que cela ne dit pas ?"
+   ],
+   [
+    "Interpréter.",
+    "Les deux programmes valent la même chose en moyenne. Qu’est-ce qui vous a fait préférer l’un à l’autre : un calcul, une intuition, une règle personnelle ?"
+   ],
+   [
+    "Transférer.",
+    "Dans votre environnement professionnel, quand vous hésitez entre une solution sûre et une solution plus risquée de même valeur moyenne, qu’est-ce qui décide : votre tempérament, la situation, ou ce que l’on attend de vous ?"
+   ]
+  ],
+  "watch": "Ne concluez pas que « les gens préfèrent la certitude » : la répartition d’ensemble ne montre pas l’effet de la formulation. Elle sert de base avant de couper la salle en deux."
+ },
+ {
+  "id": 2,
+  "short": false,
+  "level": "Niveau 1 : comment se fait le choix",
+  "title": "La certitude déclarée",
+  "prompt": "Ceux qui ont pris le pari sont-ils aussi sûrs d’eux que ceux qui ont pris la certitude ?",
+  "shows": "Pour chaque programme choisi, la répartition des certitudes de 1 à 5 et leur moyenne. Données auto-déclarées.",
+  "ask": [
+   [
+    "Observer.",
+    "Les certitudes sont-elles plus élevées d’un côté ? Où se concentrent-elles ?"
+   ],
+   [
+    "Interpréter.",
+    "Il n’y a pas de bonne réponse à ce problème. D’où peut venir une forte certitude ?"
+   ],
+   [
+    "Transférer.",
+    "Dans votre métier, qui exprime le plus de certitude quand une décision est incertaine ? Qu’est-ce que cela change pour ceux qui l’écoutent ? Qu’est-ce qui vous ferait baisser la vôtre ?"
+   ]
+  ],
+  "watch": "La certitude est déclarée et les effectifs sont petits : un demi-point d’écart ne se lit pas. N’en tirez aucune conclusion sur les personnes."
+ },
+ {
+  "id": 3,
+  "short": true,
+  "level": "Niveau 2 : comparer les deux dossiers",
+  "title": "On coupe la salle en deux",
+  "prompt": "Même salle, même problème. Que se passe-t-il quand on sépare ceux qui ont lu chacun des deux dossiers ?",
+  "shows": "La première barre est la moyenne de la salle ; les deux suivantes séparent les deux dossiers. Une moyenne peut cacher deux comportements opposés.",
+  "ask": [
+   [
+    "Observer.",
+    "Qu’est-ce qui change quand on coupe la salle en deux ? Qu’est-ce qui ne change pas ?"
+   ],
+   [
+    "Interpréter.",
+    "Si le choix ne dépendait que du goût de chacun pour le risque, que verrait-on dans les deux moitiés ?"
+   ],
+   [
+    "Transférer.",
+    "Dans votre environnement professionnel, quels chiffres ne voyez-vous qu’en moyenne ? Qu’est-ce que la moyenne vous cache ?"
+   ]
+  ],
+  "watch": "Ce sont deux groupes différents : ne dites pas que des personnes ont « changé d’avis ». Seul l’écart entre les deux moitiés compte ici."
+ },
+ {
+  "id": 4,
+  "short": true,
+  "level": "Niveau 2 : comparer les deux dossiers",
+  "title": "Le croisement",
+  "prompt": "Où les deux lignes se croisent-elles, et que signifie ce croisement ?",
+  "shows": "Part du programme 1 (certain) et du programme 2 (pari) dans chaque dossier. Si la majorité s’inverse, les lignes se croisent. Le losange et le carré rappellent les repères d’autres publics.",
+  "ask": [
+   [
+    "Observer.",
+    "Les lignes se croisent-elles ? Si oui, qu’est-ce qui s’est inversé : des personnes, ou la majorité d’un groupe ?"
+   ],
+   [
+    "Interpréter.",
+    "Les deux dossiers disent la même chose. Pourquoi « sauvées » et « meurent » feraient-ils pencher le choix différemment ?"
+   ],
+   [
+    "Transférer.",
+    "Dans votre métier, où présente-t-on la même réalité en gain (90 % de réussite) ou en perte (10 % d’échec) ? Qui choisit la présentation, et que gagne-t-il à choisir l’une plutôt que l’autre ?"
+   ]
+  ],
+  "watch": "Les repères viennent d’autres publics : ils éclairent votre résultat, ils ne le prédisent pas. Si les lignes ne se croisent pas, dites-le comme un résultat."
+ },
+ {
+  "id": 5,
+  "short": false,
+  "level": "Niveau 2 : comparer les deux dossiers",
+  "title": "Hasard ou effet ?",
+  "prompt": "Notre écart ressemble-t-il à ce que produit le hasard seul, ou à un effet réel ? Que peut-on affirmer, et que ne peut-on pas affirmer ?",
+  "shows": "L’écart de votre salle avec son intervalle d’incertitude, comparé à deux bandes : ce que produirait le hasard seul, et ce que produirait un effet de la taille de celui des réplications. Les repères de la littérature sont rappelés en dessous.",
+  "ask": [
+   [
+    "Observer.",
+    "Où est votre écart par rapport à zéro ? Par rapport aux deux bandes ?"
+   ],
+   [
+    "Interpréter.",
+    "Les bandes se chevauchent : que peut-on affirmer avec cet effectif ? Que ne peut-on pas affirmer ? Que faudrait-il pour trancher ?"
+   ],
+   [
+    "Transférer.",
+    "Dans votre environnement professionnel, sur quels échantillons prend-on des décisions ? À partir de quel effectif feriez-vous confiance à un écart ? Questionneriez-vous autant un résultat qui vous arrange qu’un résultat qui vous dérange ?"
+   ]
+  ],
+  "watch": "Ce graphique repose sur des approximations (voir l’alerte à l’écran). Ne dites jamais « c’est significatif » comme un verdict, ni « c’est prouvé »."
+ }
+];
+/* ---------- graphiques du débriefing ---------- */
+const fmtS = v => { const k = Math.round(v); return (k > 0 ? "+" : "") + (k === 0 ? 0 : k); };
+const frNum = v => String(Math.round(v * 10) / 10).replace(".", ",");
+const barRow = (title, S, R, cls = "") => {
+  const n = S + R, s = pct(S, n), r = n ? 100 - s : 0;
+  return `<div class="grp ${cls}"><div class="grp-h"><b>${esc(title)}</b><span>${n} réponses</span></div>
+    <div class="bar"><i class="seg s" style="--w:${s}%"><em>${n ? s + " %" : ""}</em></i><i class="seg r" style="--w:${r}%"><em>${n ? r + " %" : ""}</em></i></div>
+    <div class="grp-f"><span>Programme 1 (certain) · ${S}</span><span>Programme 2 (pari) · ${R}</span></div></div>`;
+};
+const pooled = r => ({ S: r.P.S + r.C.S, R: r.P.R + r.C.R });
+const NEED_TWO = `<p class="cav">Il faut au moins une réponse dans chaque groupe pour dessiner ce graphique.</p>`;
+
+function certHTML(r) {
+  if (!r.P.cs || !r.C.cs) return `<p class="cav">Les certitudes ne sont pas disponibles pour des comptes saisis à la main.</p>`;
+  const sum = k => r.P[k].map((c, i) => c + r.C[k][i]);
+  const col = (title, arr, cls) => {
+    const n = arr.reduce((x, y) => x + y, 0), mean = n ? arr.reduce((s, c, i) => s + c * (i + 1), 0) / n : 0, mx = Math.max(1, ...arr);
+    return `<div class="hist"><div class="grp-h"><b>${esc(title)}</b><span>${n ? "moyenne " + frNum(mean) + " sur 5" : "aucune réponse"}</span></div>
+      <div class="hcols">${arr.map((c, i) => `<div class="hc"><div class="hbar"><i class="${cls}" style="--h:${(100 * c / mx).toFixed(1)}%"></i></div><b>${c}</b><span>${i + 1}</span></div>`).join("")}</div></div>`;
+  };
+  return `<div class="hists">${col("Ont choisi le programme 1 (certain)", sum("cs"), "s")}${col("Ont choisi le programme 2 (pari)", sum("cr"), "r")}</div>
+    <p class="cav" style="margin-top:8px">Hauteur : nombre de personnes. Axe : certitude déclarée, de 1 (pas sûr·e du tout) à 5 (très sûr·e).</p>`;
+}
+
+function slopeSVG(r) {
+  const nP = r.P.n, nC = r.C.n;
+  if (!nP || !nC) return NEED_TWO;
+  const sP = pct(r.P.S, nP), sC = pct(r.C.S, nC), X0 = 210, X1 = 470, y = v => 330 - v * 2.9;
+  const grid = [0, 25, 50, 75, 100].map(v => `<line x1="96" x2="584" y1="${y(v)}" y2="${y(v)}" class="sl-grid${v === 50 ? " mid" : ""}"/><text x="86" y="${y(v) + 5}" class="sl-t" text-anchor="end">${v} %</text>`).join("");
+  const lab = (x, v, anchor, above, c) => `<text x="${x}" y="${y(v) + (above ? -12 : 24)}" class="sl-v ${c}" text-anchor="${anchor}">${v} %</text>`;
+  const dia = (x, v) => `<polygon points="${x},${y(v) - 8} ${x + 8},${y(v)} ${x},${y(v) + 8} ${x - 8},${y(v)}" class="sl-ref o"/>`;
+  const sq = (x, v) => `<rect x="${x - 7}" y="${y(v) - 7}" width="14" height="14" class="sl-ref p"/>`;
+  return `<svg class="chart" viewBox="0 0 640 450" role="img" aria-label="Part du programme certain et du pari selon le dossier lu">
+    ${grid}
+    <line x1="${X0}" x2="${X0}" y1="${y(100) - 14}" y2="${y(0)}" class="sl-axis"/><line x1="${X1}" x2="${X1}" y1="${y(100) - 14}" y2="${y(0)}" class="sl-axis"/>
+    <text x="${X0}" y="${y(100) - 22}" class="sl-h" text-anchor="middle">${esc(CONTENT.P.title)}</text>
+    <text x="${X1}" y="${y(100) - 22}" class="sl-h" text-anchor="middle">${esc(CONTENT.C.title)}</text>
+    <line x1="${X0}" y1="${y(100 - sP)}" x2="${X1}" y2="${y(100 - sC)}" class="sl-l r"/>
+    <line x1="${X0}" y1="${y(sP)}" x2="${X1}" y2="${y(sC)}" class="sl-l s"/>
+    <circle cx="${X0}" cy="${y(sP)}" r="8" class="sl-dot s"/><circle cx="${X1}" cy="${y(sC)}" r="8" class="sl-dot s"/>
+    <circle cx="${X0}" cy="${y(100 - sP)}" r="8" class="sl-dot r"/><circle cx="${X1}" cy="${y(100 - sC)}" r="8" class="sl-dot r"/>
+    ${lab(X0 - 16, sP, "end", sP >= 50, "s")}${lab(X0 - 16, 100 - sP, "end", sP < 50, "r")}${lab(X1 + 16, sC, "start", sC >= 50, "s")}${lab(X1 + 16, 100 - sC, "start", sC < 50, "r")}
+    ${dia(X0, REF.origin.P)}${dia(X1, REF.origin.C)}${sq(X0, REF.repl.P)}${sq(X1, REF.repl.C)}
+    <line x1="96" x2="124" y1="368" y2="368" class="sl-l s" style="stroke-width:5"/><text x="132" y="373" class="sl-t">Programme 1 (certain)</text>
+    <line x1="340" x2="368" y1="368" y2="368" class="sl-l r" style="stroke-width:5"/><text x="376" y="373" class="sl-t">Programme 2 (pari)</text>
+    <polygon points="110,396 118,404 110,412 102,404" class="sl-ref o"/><text x="132" y="409" class="sl-t">${esc(REF.origin.label)} : ${REF.origin.P} % puis ${REF.origin.C} %</text>
+    <rect x="103" y="425" width="14" height="14" class="sl-ref p"/><text x="132" y="437" class="sl-t">${esc(REF.repl.label)} : ${REF.repl.P} % puis ${REF.repl.C} %</text>
+  </svg>`;
+}
+
+function bandSVG(r) {
+  const nP = r.P.n, nC = r.C.n;
+  if (!nP || !nC) return NEED_TWO;
+  const ci = diffCI(r.P.S, nP, r.C.S, nC), bnd = bands(r), [lo, g, hi] = ci, W = 720;
+  const vals = [lo, hi, g, 0, REF.origin.gap, REF.repl.gap, ...bnd.h0, ...bnd.h1];
+  const xmin = Math.min(-40, Math.floor(Math.min(...vals) / 10) * 10), xmax = Math.max(60, Math.ceil(Math.max(...vals) / 10) * 10);
+  const L = 30, Rm = 30, x = v => L + (v - xmin) / (xmax - xmin) * (W - L - Rm);
+  let ticks = ""; for (let t = Math.ceil(xmin / 20) * 20; t <= xmax; t += 20) ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="70" y2="292" class="sl-grid"/><text x="${x(t)}" y="314" class="sl-t" text-anchor="middle">${t > 0 ? "+" : ""}${t}</text>`;
+  const band = (b, yy, cls, label) => `<text x="${L}" y="${yy - 20}" class="sl-t b">${esc(label)}</text>
+    <rect x="${x(b[0])}" y="${yy - 12}" width="${Math.max(4, x(b[1]) - x(b[0]))}" height="26" rx="6" class="bd ${cls}"/>
+    <text x="${x(b[0])}" y="${yy + 34}" class="sl-t" text-anchor="middle">${fmtS(b[0])}</text><text x="${x(b[1])}" y="${yy + 34}" class="sl-t" text-anchor="middle">${fmtS(b[1])}</text>`;
+  const refl = (v, label) => `<line x1="${x(v)}" x2="${x(v)}" y1="64" y2="292" class="rl"/><text x="${x(v)}" y="56" class="sl-t" text-anchor="middle">${esc(label)}</text>`;
+  return `<svg class="chart" viewBox="0 0 ${W} 360" role="img" aria-label="Écart observé comparé au hasard et à un effet de la taille des réplications">
+    ${ticks}
+    <line x1="${x(0)}" x2="${x(0)}" y1="64" y2="292" class="zl"/><text x="${x(0)}" y="338" class="sl-t b" text-anchor="middle">0 = aucun écart</text>
+    ${refl(REF.origin.gap, "1981 : " + fmtS(REF.origin.gap))}${refl(REF.repl.gap, "réplic. : " + fmtS(REF.repl.gap))}
+    ${band(bnd.h0, 112, "h0", "Hasard seul : 8 salles sur 10 tombent ici")}
+    ${band(bnd.h1, 182, "h1", "Effet des réplications : 8 salles sur 10 tombent ici")}
+    <text x="${L}" y="232" class="sl-t b">Votre salle : ${fmtS(g)} points, intervalle de ${fmtS(lo)} à ${fmtS(hi)}</text>
+    <line x1="${x(lo)}" x2="${x(hi)}" y1="256" y2="256" class="obs-w"/><line x1="${x(lo)}" x2="${x(lo)}" y1="248" y2="264" class="obs-w"/><line x1="${x(hi)}" x2="${x(hi)}" y1="248" y2="264" class="obs-w"/>
+    <circle cx="${x(g)}" cy="256" r="10" class="obs"/>
+  </svg>`;
+}
+
+function refTable(r) {
+  const sP = pct(r.P.S, r.P.n), sC = pct(r.C.S, r.C.n);
+  return `<table class="reftbl"><tr><th>Repères</th><th>Dossier « sauvées »</th><th>Dossier « meurent »</th><th>Écart</th></tr>
+    <tr><td>${esc(REF.origin.label)}, ${REF.origin.nP} et ${REF.origin.nC} personnes</td><td>${REF.origin.P} %</td><td>${REF.origin.C} %</td><td>${fmtS(REF.origin.gap)}</td></tr>
+    <tr><td>${esc(REF.repl.label)}</td><td>${REF.repl.P} %</td><td>${REF.repl.C} %</td><td>${fmtS(REF.repl.gap)}</td></tr>
+    <tr class="me"><td>Votre salle, ${r.P.n} et ${r.C.n} personnes</td><td>${r.P.n ? sP + " %" : "–"}</td><td>${r.C.n ? sC + " %" : "–"}</td><td>${r.P.n && r.C.n ? fmtS(sP - sC) : "–"}</td></tr></table>
+    <p class="cav">Part du programme 1 (certain) dans chaque dossier.</p>`;
+}
+function readingHTML(r) {
+  const nP = r.P.n, nC = r.C.n; if (!nP || !nC) return "";
+  const [lo, g, hi] = diffCI(r.P.S, nP, r.C.S, nC), b = bands(r), p10 = diffCI(r.P.S * 10, nP * 10, r.C.S * 10, nC * 10), half = Math.round((p10[2] - p10[0]) / 2);
+  const items = [
+    `Votre écart : ${fmtS(g)} points, avec une incertitude de ${fmtS(lo)} à ${fmtS(hi)} (intervalle à 95 %).`,
+    Math.round(lo) <= 0 && Math.round(hi) >= 0 ? "L’incertitude inclut 0 : un écart nul reste compatible avec vos données." : "L’incertitude exclut 0 : un écart nul est peu compatible avec vos données, sous réserve des approximations.",
+    b.h0[1] >= b.h1[0] ? "Les deux bandes se chevauchent : avec cet effectif, un même résultat peut venir du hasard comme d’un effet." : "Les deux bandes ne se chevauchent pas : avec cet effectif, un résultat tombe plutôt dans l’une ou dans l’autre.",
+    `Illustration : si l’écart observé était réel, avec 10 fois plus de participants, l’incertitude serait d’environ ± ${half} points.`
+  ];
+  return `<ul class="read">${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+const ALERT = `<p class="alert"><b>Approximations.</b> Les bandes supposent des votes indépendants et sont centrées sur la part globale de la salle. L’effet des réplications est un ordre de grandeur personnel (écart d’environ ${REF.repl.gap} points, conversion d’un effet publié d ≈ 0,6). L’étude d’origine date de 1981 et portait sur d’autres publics. Ces repères éclairent votre résultat, ils ne le prédisent pas.</p>`;
+
+const RENDERERS = [
+  r => { const p = pooled(r); return `<div class="a-res">${barRow("Toute la salle", p.S, p.R)}</div><p class="cav">En moyenne, les deux programmes donnent le même résultat (⅓ × 600 = 200) : l’un est une certitude, l’autre un pari.</p>`; },
+  r => certHTML(r),
+  r => { const p = pooled(r); return `<div class="a-res">${barRow("Toute la salle", p.S, p.R, "dim")}${barRow(CONTENT.P.title, r.P.S, r.P.R, "late")}${barRow(CONTENT.C.title, r.C.S, r.C.R, "late")}</div>`; },
+  r => slopeSVG(r),
+  (r, st) => `${bandSVG(r)}${readingHTML(r)}${refTable(r)}${ALERT}${r.P.known + r.C.known ? `<p class="cav">${r.P.known + r.C.known} personne(s) ont indiqué connaître déjà le problème.</p>` : ""}${st && st.prediction ? predBlock(st, true) : ""}`
+];
+const GRAPHS = GRAPH_META.map((m, i) => ({ ...m, render: RENDERERS[i] }));
+
+function resultsStage(r, st) {
+  const k = Math.min(Math.max(A.ui.g || 1, 1), GRAPHS.length), G = GRAPHS[k - 1];
+  const nav = GRAPHS.map(g => `<button type="button" data-gx="${g.id}" class="${g.id === k ? "on " : ""}${g.short ? "short" : ""}" aria-label="Graphique ${g.id}">${g.id}</button>`).join("");
+  return `<div class="gtop"><span class="pill">${esc(G.level)}</span><div class="gnav">${nav}</div></div>
+    <h2 class="gtitle">${esc(G.title)}</h2><p class="gprompt">${esc(G.prompt)}</p>${G.render(r, st)}`;
+}
+function graphGuideHTML(k) {
+  const G = GRAPHS[k - 1], li = a => a.map(x => `<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join("");
+  return `<h2>Graphique ${k} sur ${GRAPHS.length}<span class="pill" style="margin-left:12px;font-size:13px">${esc(G.level)}</span>${G.short ? `<span class="pill" style="margin-left:8px;font-size:13px">parcours court</span>` : ""}</h2>
+    <p class="cav" style="margin-bottom:6px">${esc(G.shows)}</p>
+    <h3>Questions d’approfondissement</h3><ul>${li(G.ask)}</ul>
+    <h3>Attention</h3><p>${esc(G.watch)}</p>
+    <p class="cav" style="margin-top:10px">Flèches droite et gauche, ou pastilles sous le titre, pour changer de graphique. Un point vert marque le parcours court (1, 3, 4).</p>`;
+}
+
 function stageHTML(st) {
   const conn = st.joined.P + st.joined.C;
-  if (A.manual) return `<h2>Résultats</h2><p class="cav">Comptes saisis à la main</p>${resultsBlock(A.manual)}`;
+  if (A.manual) return resultsStage(A.manual, st);
   switch (st.phase) {
     case "wait":
       return `<div class="st-wait">${A.qr ? `<div class="qr">${A.qr}</div>` : ""}<div><h2>Brumevoile</h2>
@@ -939,7 +1258,7 @@ function stageHTML(st) {
         ${A.ui.calc ? `<div class="eq">${EQ_HTML}</div>` : `<div><button class="btn" data-ui="calc" type="button">Faire le calcul</button></div>`}
         <p class="cav">Les résultats restent masqués.</p>`;
     case "results":
-      return st.results ? `${resultsBlock(st.results)}${predBlock(st, true)}` : `<h2>Résultats</h2><p class="lead2">Aucune donnée reçue.</p>`;
+      return st.results ? resultsStage(st.results, st) : `<h2>Résultats</h2><p class="lead2">Aucune donnée reçue.</p>`;
     default: return `<h2>${esc(st.phase)}</h2>`;
   }
 }
@@ -967,7 +1286,7 @@ function renderAnim(st) {
   A.last = st; A.off = (st.now || Date.now()) - Date.now();
   const pill = $("#a-phase"); pill.classList.remove("bad"); pill.textContent = PHASE_LABEL[st.phase] || st.phase;
   if (A.phase !== st.phase) {
-    if (st.phase !== "revealed" && st.phase !== "results") A.ui = { pred: false, calc: false };
+    if (st.phase !== "revealed" && st.phase !== "results") A.ui = { pred: false, calc: false, g: 1 };
     A.phase = st.phase; A.guide = null;
   }
   $$("#a-steps .btn").forEach(b => b.classList.toggle("on", b.dataset.phase === st.phase));
@@ -986,6 +1305,9 @@ function renderAnim(st) {
 
   const sig = JSON.stringify([st.phase, st.joined, st.n, A.ui, st.results, st.hasPrediction, st.prediction, A.manual]);
   if (sig !== A.sig) { A.sig = sig; $("#stage").innerHTML = stageHTML(st); }
+  const showG = !!(A.manual || st.phase === "results"), gBox = $("#a-graphs");
+  gBox.hidden = !showG;
+  if (showG) { const k = A.ui.g || 1; if (A.gSig !== k) { A.gSig = k; gBox.innerHTML = graphGuideHTML(k); } } else A.gSig = 0;
   tickTimer();
   const gp = A.guide || st.phase;
   if (A.guideSig !== gp) { A.guideSig = gp; $("#a-guide").innerHTML = guideHTML(gp); }
@@ -1009,6 +1331,11 @@ function setPhase(p) {
 }
 function stepPhase(d) {
   const now = Date.now(); if (now - A.lastStep < 700 || !A.last) return; A.lastStep = now;
+  if (A.manual || A.last.phase === "results") {
+    const g = (A.ui.g || 1) + d;
+    if (g >= 1 && g <= GRAPHS.length) { A.ui.g = g; A.sig = ""; renderAnim(A.last); return; }
+    if (A.manual || d > 0) return;
+  }
   const target = PHASES[PHASES.indexOf(A.last.phase) + d]; if (target) setPhase(target);
 }
 function toggleProj(on) {
@@ -1037,13 +1364,16 @@ function initAnim() {
   $("#a-key").value = A.key; $("#a-link").textContent = siteURL(); $("#a-print").href = siteURL() + "?print=1";
   $("#a-key").addEventListener("change", e => { A.key = e.target.value.trim(); store.set("bv_key", A.key); animRefresh().catch(() => {}); });
   $$("#a-steps .btn").forEach(b => b.addEventListener("click", () => setPhase(b.dataset.phase)));
-  $("#stage").addEventListener("click", e => { const b = e.target.closest("[data-ui]"); if (!b) return; A.ui[b.dataset.ui] = true; A.sig = ""; if (A.last) renderAnim(A.last); });
+  $("#stage").addEventListener("click", e => {
+    const gx = e.target.closest("[data-gx]");
+    if (gx) { A.ui.g = +gx.dataset.gx; A.sig = ""; if (A.last) renderAnim(A.last); return; }
+    const b = e.target.closest("[data-ui]"); if (!b) return; A.ui[b.dataset.ui] = true; A.sig = ""; if (A.last) renderAnim(A.last); });
   $("#a-guide").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; A.guide = b.dataset.g; A.guideSig = ""; if (A.last) renderAnim(A.last); });
   $("#a-pred-save").addEventListener("click", () => { const t = $("#a-pred-text").value.trim(); if (!t) return toast("Écrivez la prédiction d’abord."); act("setprediction", { text: t }); });
   $("#a-copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(siteURL()); toast("Lien copié."); } catch (e) { toast("Copie impossible : sélectionnez le lien."); } });
   $("#a-proj").addEventListener("click", () => toggleProj(true));
   $("#a-exit").addEventListener("click", () => toggleProj(false));
-  $("#a-reset").addEventListener("click", async () => { if (confirm("Effacer tous les votes et recommencer une session ?")) { A.manual = null; A.ui = { pred: false, calc: false }; await act("reset"); } });
+  $("#a-reset").addEventListener("click", async () => { if (confirm("Effacer tous les votes et recommencer une session ?")) { A.manual = null; A.ui = { pred: false, calc: false, g: 1 }; await act("reset"); } });
   $("#a-export").addEventListener("click", exportCSV);
   $("#m-show").addEventListener("click", () => {
     const v = id => Math.max(0, parseInt($(id).value, 10) || 0);
@@ -1117,6 +1447,21 @@ function runTests() {
   t("démo : étape inconnue refusée", () => withDemoDb(() => { demo.save(demo.fresh()); return demo.call("setphase", { key: "k", phase: "nimporte" }).ok === false; }));
   t("démo : export protégé par la clé", () => withDemoDb(() => { demo.save(demo.fresh()); return demo.call("export", {}).ok === false && demo.call("export", { key: "k" }).ok === true; }));
   t("QR code : généré pour l’adresse du site", () => /<svg/.test(qrSVG("https://exemple.test/brumevoile/")));
+  const sample = aggregate([].concat(
+    Array.from({ length: 25 }, (_, i) => ({ device: "p" + i, version: "P", choice: i < 16 ? "S" : "R", cert: 1 + (i % 5), known: i === 0 ? 1 : 0 })),
+    Array.from({ length: 25 }, (_, i) => ({ device: "c" + i, version: "C", choice: i < 9 ? "S" : "R", cert: 1 + ((i * 2) % 5), known: 0 }))));
+  t("statistiques : intervalle de Wilson (10 sur 20)", () => { const [a, b] = wilson(10, 20); return Math.abs(a - .299) < .01 && Math.abs(b - .701) < .01; });
+  t("statistiques : intervalle de l’écart (Newcombe) encadre l’écart observé", () => { const [lo, g, hi] = diffCI(18, 25, 9, 25); return lo < g && g < hi && Math.abs(g - 36) < 1e-9; });
+  t("bandes : hasard seul, 25 contre 25, plage à 80 % de −20 à +20", () => { const b = gapBand(25, .5, 25, .5); return Math.abs(b[0] + 20) < 1e-9 && Math.abs(b[1] - 20) < 1e-9; });
+  t("bandes : effet de la taille des réplications, 25 contre 25, de +8 à +44", () => { const b = gapBand(25, .63, 25, .37); return Math.abs(b[0] - 8) < 1e-9 && Math.abs(b[1] - 44) < 1e-9; });
+  t("agrégation : histogrammes de certitude cohérents avec les choix", () => sample.P.cs.reduce((x, y) => x + y, 0) === sample.P.S && sample.C.cr.reduce((x, y) => x + y, 0) === sample.C.R);
+  t("repères : écarts de référence 50 et 26 points", () => REF.origin.gap === 50 && REF.repl.gap === 26);
+  t("graphiques : les cinq se dessinent sans valeur manquante", () => GRAPHS.length === 5 && GRAPHS.every(G => { const h = G.render(sample, { hasPrediction: false }); return h.length > 80 && !/NaN|undefined|Infinity/.test(h); }));
+  t("graphiques : zéro réponse, aucun plantage ni valeur manquante", () => GRAPHS.every(G => { const h = G.render(aggregate([]), {}); return typeof h === "string" && !/NaN|undefined|Infinity/.test(h); }));
+  t("graphiques : comptes saisis à la main (sans certitude), aucun plantage", () => { const m = { P: { S: 14, R: 11, n: 25, known: 0 }, C: { S: 8, R: 17, n: 25, known: 0 } }; return GRAPHS.every(G => { const h = G.render(m, {}); return !/NaN|undefined|Infinity/.test(h); }); });
+  t("graphique 5 : l’alerte sur les approximations est affichée", () => /Approximations/.test(GRAPHS[4].render(sample, {})));
+  t("questions et conducteur : aucun vocabulaire de métier spécifique", () => !/logisti|entrep|colis|palette|livraison|chauffeur|supply|stock/i.test(JSON.stringify(GRAPHS.map(g => [g.title, g.prompt, g.shows, g.ask, g.watch])) + JSON.stringify(GUIDE)));
+  t("chaque graphique a trois questions (observer, interpréter, transférer)", () => GRAPHS.every(g => g.ask.length === 3));
   const box = document.createElement("div"); box.id = "tests";
   box.innerHTML = "<b>Tests</b><br>" + T.map(([n, ok]) => `<div class="${ok ? "ok" : "ko"}">${ok ? "OK " : "ÉCHEC "}${esc(n)}</div>`).join("") + `<div>${T.filter(x => x[1]).length}/${T.length} réussis</div>`;
   document.body.appendChild(box);
